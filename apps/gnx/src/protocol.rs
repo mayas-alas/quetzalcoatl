@@ -23,6 +23,7 @@ pub enum Operation {
     Deploy,
     DeployKluster,
     DeployKestra,
+    DeployPreview,
     UpdateCheck,
     UpdateApply,
     Recovery,
@@ -116,7 +117,10 @@ impl Request {
         if request.progress
             && !matches!(
                 request.operation,
-                Operation::Deploy | Operation::DeployKluster | Operation::DeployKestra
+                Operation::Deploy
+                    | Operation::DeployKluster
+                    | Operation::DeployKestra
+                    | Operation::DeployPreview
             )
         {
             return Err(invalid("esta operación no admite progreso"));

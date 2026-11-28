@@ -904,11 +904,21 @@ pub(super) fn execute_kestra(progress: &tokio::sync::mpsc::Sender<String>) -> io
     ))
 }
 
+pub(super) fn execute_preview(progress: &tokio::sync::mpsc::Sender<String>) -> io::Result<String> {
+    execute_profile(
+        Some(super::preview::bundle()?),
+        progress,
+        None,
+        Profile::Preview,
+    )
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Profile {
     General,
     Kluster,
     Kestra,
+    Preview,
 }
 
 fn execute_profile(
@@ -918,6 +928,7 @@ fn execute_profile(
     profile: Profile,
 ) -> io::Result<String> {
     let kluster = profile == Profile::Kluster;
+    let preview = profile == Profile::Preview;
     security::require_system()?;
     log(progress, "Validando entrada, propiedad y CA del nodo.");
     let owner = Ownership::read()?;
@@ -1084,7 +1095,7 @@ fn execute_profile(
             progress,
             "Comprobando inventario PVE, paquete y almacenamiento.",
         );
-        if private_stack {
+        if private_stack || preview {
             let present = identity.run(
                 &[
                     "--distribution",
@@ -1092,7 +1103,11 @@ fn execute_profile(
                     "--exec",
                     "/usr/bin/test",
                     "-e",
-                    "/var/lib/gnx-core/private-stack.json",
+                    if preview {
+                        "/var/lib/gnx-core/preview-stack.json"
+                    } else {
+                        "/var/lib/gnx-core/private-stack.json"
+                    },
                 ],
                 Duration::from_secs(15),
             )?;
@@ -1135,7 +1150,12 @@ fn execute_profile(
                         None,
                         15,
                     )?;
-                    if conf.contains("172.30.0.100") {
+                    if conf.contains(if preview {
+                        "172.30.0.110"
+                    } else {
+                        "172.30.0.100"
+                    }) || (preview && conf.contains("gnx-preview"))
+                    {
                         return Err(invalid(
                             "dirección del stack ya asignada; no se adopta ni reemplaza el guest",
                         ));
@@ -1168,6 +1188,12 @@ fn execute_profile(
         let root_hash = format!("{:x}", hasher.finalize());
         let template_name = format!("gnx-{}.tar", &root_hash[..16]);
         let template_path = format!("/var/lib/vz/template/cache/{template_name}");
+        command(
+            &identity,
+            &["install", "-d", "-m", "0755", "/var/lib/vz/template/cache"],
+            None,
+            15,
+        )?;
         let exists = identity.run(
             &[
                 "--distribution",
@@ -1184,7 +1210,7 @@ fn execute_profile(
         )?;
         if exists.code == 1 {
             log(progress, "Copiando y verificando la base LXC.");
-            let copied = if kluster {
+            let copied = if kluster || preview {
                 let source = fs::File::open(&rootfs)?;
                 identity.run_pipe(
                     &[
@@ -1248,7 +1274,11 @@ fn execute_profile(
         save(&path, &receipt)?; // Before mutation: a failed/unknown create cannot silently allocate another guest.
         log(progress, format!("Reserva persistida: creando LXC {vmid}."));
         let id = vmid.to_string();
-        let hostname = format!("gnx-{}", &receipt.digest[..12]);
+        let hostname = if preview {
+            "gnx-preview".to_owned()
+        } else {
+            format!("gnx-{}", &receipt.digest[..12])
+        };
         command(
             &identity,
             &[
@@ -1275,7 +1305,9 @@ fn execute_profile(
                 "--swap",
                 &resources.swap_mb.to_string(),
                 "--net0",
-                if private_stack {
+                if preview {
+                    "name=eth0,bridge=vmbr0,ip=172.30.0.110/24,gw=172.30.0.1,type=veth"
+                } else if private_stack {
                     "name=eth0,bridge=vmbr0,ip=172.30.0.100/24,gw=172.30.0.1,type=veth"
                 } else {
                     "name=eth0,bridge=vmbr0,ip=dhcp,type=veth"
@@ -1337,6 +1369,17 @@ fn execute_profile(
         super::kluster::configure_lxc(&identity, &id, &description, receipt.complete)?;
     }
     if receipt.complete {
+        if preview {
+            let status = command(&identity, &["pct", "status", &id], None, 15)?;
+            if status.trim() == "status: stopped" {
+                command(&identity, &["pct", "start", &id], None, 60)?;
+            }
+            wait_guest(&identity, &id, progress)?;
+            super::preview::finish(&identity, &id, &receipt.digest)?;
+            return Ok(format!(
+                "Preview LXC {id} conservado; UI/Memos activas y publicación reconciliada, sin reinstalar ni borrar notas. Aceptación HTTPS desde cliente confiable aparte."
+            ));
+        }
         if kluster {
             super::kluster::health(&identity, &id)?;
             return Ok(format!(
@@ -1389,6 +1432,8 @@ fn execute_profile(
             "--",
             if kluster {
                 "kluster"
+            } else if preview {
+                "preview"
             } else if private_stack {
                 "private-stack"
             } else {
@@ -1398,6 +1443,26 @@ fn execute_profile(
         Some(&preparation),
         60,
     )?;
+    if preview {
+        log(
+            progress,
+            "Importando carga Preview offline verificada; sin descargas ni claves de CA en el guest.",
+        );
+        super::preview::install(&identity, &id, &payload)?;
+        super::preview::finish(&identity, &id, &receipt.digest)?;
+        let completion =
+            security::state_dir()?.join(format!("deploy-{}.complete.json", receipt.digest));
+        save(
+            &completion,
+            &Receipt {
+                complete: true,
+                ..receipt
+            },
+        )?;
+        return Ok(format!(
+            "Preview LXC {id}: UI https://ui.kernel.gnx y Memos privado https://notas.gnx activos, compute.gnx preservado. Verificar login, Debian y persistencia desde cliente confiable."
+        ));
+    }
     log(
         progress,
         format!(

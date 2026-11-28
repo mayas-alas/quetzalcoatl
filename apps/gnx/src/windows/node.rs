@@ -118,6 +118,9 @@ impl Controller {
                             Ok((state, message))
                         },
                     )
+                } else if op == Operation::DeployPreview {
+                    super::deploy::execute_preview(&progress)
+                        .map(|message| (NodeState::Active, message))
                 } else if op == Operation::DeployKestra {
                     super::deploy::execute_kestra(&progress)
                         .map(|message| (NodeState::Active, message))
@@ -158,7 +161,10 @@ impl Controller {
             Ok(Err(error))
                 if matches!(
                     op,
-                    Operation::Deploy | Operation::DeployKluster | Operation::DeployKestra
+                    Operation::Deploy
+                        | Operation::DeployKluster
+                        | Operation::DeployKestra
+                        | Operation::DeployPreview
                 ) =>
             {
                 let mut response = Response::new(

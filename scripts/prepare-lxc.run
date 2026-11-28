@@ -17,10 +17,12 @@ fi
 install -d -m 0700 /etc/gnx-app/config /var/lib/gnx-app
 install -d -m 0755 /etc/containers/systemd
 systemctl start NetworkManager.service
-if [[ ${1:-dhcp} == private-stack ]]; then
+if [[ ${1:-dhcp} == private-stack || ${1:-dhcp} == preview ]]; then
     connection=$(nmcli -g GENERAL.CONNECTION device show eth0)
     [[ -n "$connection" && "$connection" != -- ]]
-    nmcli connection modify "$connection" ipv4.method manual ipv4.addresses 172.30.0.100/24 ipv4.gateway 172.30.0.1 ipv4.dns 172.30.0.1 ipv4.ignore-auto-dns yes
+    address=172.30.0.100/24
+    if [[ "$1" == preview ]]; then address=172.30.0.110/24; fi
+    nmcli connection modify "$connection" ipv4.method manual ipv4.addresses "$address" ipv4.gateway 172.30.0.1 ipv4.dns 172.30.0.1 ipv4.ignore-auto-dns yes
     nmcli connection up "$connection"
 else
     [[ ${1:-dhcp} == dhcp || ${1:-dhcp} == kluster ]]

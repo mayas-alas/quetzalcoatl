@@ -1,0 +1,27 @@
+#!/usr/bin/bash
+# The service sends only the verified VMID and deployment digest, never shell or targets.
+set -euo pipefail
+umask 077
+[[ $(id -u) == 0 ]]
+input=$(cat)
+jq -e 'keys == ["digest","vmid"] and (.digest|test("^[a-f0-9]{64}$")) and (.vmid|type=="number") and .vmid == (.vmid|floor) and .vmid>=100 and .vmid<=999999999' <<< "$input" >/dev/null
+id=$(jq -r .vmid <<< "$input")
+digest=$(jq -r .digest <<< "$input")
+conf=$(podman exec gnx-core-compute pvesh get "/nodes/gnx-core-compute/lxc/$id/config" --output-format json)
+jq -e --arg owner "GnX.Core:$digest" '.unprivileged==1 and .hostname=="gnx-preview" and (.description|rtrimstr("\n"))==$owner and (.net0|contains("ip=172.30.0.110/24"))' <<< "$conf" >/dev/null
+mac=$(jq -r '.net0|capture("hwaddr=(?<mac>[A-Fa-f0-9:]{17})").mac' <<< "$conf")
+gateway=$(ip -4 -o addr show dev eth0 | awk '{split($4,a,"/"); print a[1]; exit}')
+ca=$(openssl x509 -in /var/lib/gnx-core/tls/root.crt -outform DER | sha256sum | cut -d' ' -f1)
+target=/var/lib/gnx-core/preview-target.json
+jq -n --argjson vmid "$id" --arg digest "$digest" --arg mac "$mac" --arg gateway "$gateway" --arg ca "$ca" '{vmid:$vmid,digest:$digest,mac:$mac,guest:"172.30.0.110",gateway:$gateway,next_hop:"10.88.0.2",interface:"podman0",ca_sha256:$ca}' > "$target.new"
+chmod 0600 "$target.new"
+if [[ -e "$target" ]]; then
+    [[ ! -L "$target" && $(stat -c %u "$target") == 0 && $(stat -c %a "$target") == 600 ]]
+    diff -q <(jq -S . "$target") <(jq -S . "$target.new") >/dev/null
+    rm -- "$target.new"
+else
+    mv "$target.new" "$target"
+fi
+bash /etc/gnx-core/preview-access.run register "$target"
+if ip link show tailscale0 >/dev/null 2>&1; then bash /etc/gnx-core/configure.run mesh-access; fi
+systemctl try-restart gnx-core-gateway.service

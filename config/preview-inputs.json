@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "run_id": 46168269209,
+  "artifact_id": 15272955047,
+  "artifact_sha256": "85249dc2bf5358c0cc27c49fc1dbc709b33874ea2a639b77033cf5d4985a1b06",
+  "source_commit": "5b82c773686a221ed87fbf6f61f709b5f4dc4bc3",
+  "bundle_sha256": "7b4ea7fb00e1e8f2d5f333fb7411f9776476aadb94cca3d11c99842a719c07b3",
+  "manifest_sha256": "a7d6509ca1cb560863d3acc750af04565e64d2c70f03304d329c7854156046b1",
+  "provenance_sha256": "ee65a1b78fe32600aecc7a6d6534cb07d48b28a56198cb62fcd68222d76f857d"
+}
