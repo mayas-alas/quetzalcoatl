@@ -80,8 +80,11 @@ $gnx = "$env:ProgramFiles\GnX Core\gnx.exe"
 
 Los instaladores construidos desde estas fuentes añaden el directorio instalado
 de la CLI al final del `PATH` de máquina mediante MSI, también al usar el EXE.
-La reparación conserva una sola entrada y la desinstalación la retira, preservando
+MSI gestiona la adición y retirada de esa entrada con su componente, preservando
 las demás rutas. Las candidatas anteriores pueden requerir la ruta explícita.
+La instalación, reparación, actualización y retirada de estas fuentes están
+pendientes de comprobación en un host de prueba. Borrar solo la entrada de `PATH`
+no dispara autorreparación; requiere una reparación explícita del producto.
 Tras instalar o reparar, abre una **Windows PowerShell 5.1 nueva** desde Inicio
 (cierra también Windows Terminal si ya estaba abierto) y verifica:
 

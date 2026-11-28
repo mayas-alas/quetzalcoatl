@@ -1,8 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="GnX Core" Manufacturer="GnX" Version="$(var.Version)" UpgradeCode="7A34F3DC-EA24-4DDF-8ADB-5817BF28BD21" Scope="perMachine">
     <SummaryInformation Description="GnX Core: Rust control, dedicated WSL and native Quadlets" />
-    <!-- Remove the old product before installing, inside the rollback transaction. -->
-    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer GnX Core is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer GnX Core is already installed." />
     <CustomAction Id="RecoverCore" FileRef="CoreExe" ExeCommand="--msi-recover" Execute="rollback" Impersonate="no" Return="check" />
     <CustomAction Id="RetireCore" FileRef="CoreExe" ExeCommand="--msi-uninstall" Execute="deferred" Impersonate="no" Return="check" />
     <InstallExecuteSequence>
