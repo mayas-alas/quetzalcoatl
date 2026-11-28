@@ -35,6 +35,7 @@ StopTimeout=120
 
 [Service]
 ExecStartPost=/usr/bin/bash /etc/gnx-core/stack-access.run reconcile
+ExecStartPost=-/usr/bin/bash /etc/gnx-core/preview-access.run reconcile
 Restart=on-failure
 RestartSec=10s
 TimeoutStartSec=120s

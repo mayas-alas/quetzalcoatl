@@ -19,7 +19,8 @@ if ($EventName -eq 'push') {
     $PublishRelease = $false
     $bytes = $pin.bytes
 } else {
-    if ($CliMode -cnotin @('versioned', 'source')) { throw 'Select manual CLI mode: versioned or source' }
+    if ($CliMode -cnotin @('versioned', 'source', 'preview')) { throw 'Select manual CLI mode: versioned, source or preview' }
+    if ($CliMode -eq 'preview' -and $PublishRelease) { throw 'A preview candidate cannot publish a release' }
     if ($PublishRelease -and $Ref -cnotmatch '^refs/tags/v\d+\.\d+\.\d+$') {
         throw 'Publication requires workflow_dispatch on the matching version tag'
     }

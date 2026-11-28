@@ -34,7 +34,7 @@ for name in "${names[@]}"; do
     openssl verify -CAfile "$root/tls/root.crt" -CRLfile "$root/ca-private/root.crl.pem" -crl_check -purpose sslserver -verify_hostname "$name" "$root/tls/node.crt" >/dev/null
 done
 # This is the existing backend, using its existing CA/name validation.
-curl --fail --silent --cacert "$root/tls/root.crt" https://compute.gnx/api2/json/version >/dev/null
+if [[ "$mode" != reconcile ]]; then curl --fail --silent --max-time 20 --resolve "compute.gnx:443:$gateway" --cacert "$root/tls/root.crt" https://compute.gnx/api2/json/version >/dev/null; fi
 ip -j -4 addr show dev "$device" | jq -e 'length == 1' >/dev/null
 ip -j -4 addr | jq -e --arg ip "$gateway" 'any(.[].addr_info[]; .local == $ip)' >/dev/null
 podman exec gnx-core-compute pvesh get "/nodes/gnx-core-compute/lxc/$id/config" --output-format json |
@@ -57,10 +57,12 @@ if [[ ! -e "$registry" ]]; then
     chmod 0600 "$registry"
 fi
 ip route replace "$guest/32" via "$hop" dev "$device" proto static
+if [[ "$mode" != reconcile ]]; then
 for unit in preview-ui.service preview-memos.service; do
     [[ $(podman exec gnx-core-compute pct exec "$id" -- systemctl show "$unit" -p ActiveState --value) == active ]]
 done
 for port in 3000 5230; do curl --fail --silent --output /dev/null "http://$guest:$port/"; done
+fi
 install -d -m 0755 "$root/stack-gateway" "$root/stack-dns" /etc/containers/systemd/gnx-core-gateway.container.d
 printf 'GNX_PREVIEW_GUEST=%s\n' "$guest" > "$root/preview.env.new"
 chmod 0600 "$root/preview.env.new"

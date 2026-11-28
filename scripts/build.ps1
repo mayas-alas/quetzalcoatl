@@ -121,6 +121,7 @@ try {
         if (Test-Path -LiteralPath $_ -PathType Leaf) { @{path=$_;sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()} }
     })
     $provenance = @{version=$version;preview=[bool]$Preview;source_commit=(git rev-parse HEAD);source_tree_dirty=(@(git status --porcelain).Count -ne 0);compiled_from_source=(-not $UseVersionedBinary);cli_sha256=$sourceHash.ToLowerInvariant();source_files=$sourceFiles;acceptance='not-established-by-build'}
+    $provenance.preview_input = Get-Content config/preview-inputs.json -Raw | ConvertFrom-Json
     [IO.File]::WriteAllText((Join-Path $output 'build-provenance.json'),($provenance|ConvertTo-Json -Depth 6),[Text.UTF8Encoding]::new($false))
     if ($SealBase) {
         $crane = Join-Path $repo 'build/tools/crane/crane.exe'
@@ -165,12 +166,20 @@ try {
     Get-ChildItem config | Where-Object { $_.Name -notin @('base-masks','bootc.json','base','ci-offline-inputs.json') } | Copy-Item -Recurse -Force -Destination $runtimeConfig
     New-Item -ItemType Directory -Force (Join-Path $stage 'scripts') | Out-Null
     Copy-Item scripts/*.run (Join-Path $stage 'scripts') -Force
+    Copy-Item stacks/preview/scripts/preview-access.run (Join-Path $stage 'scripts/preview-access.run')
+    Copy-Item stacks/preview/gateway.caddy (Join-Path $runtimeConfig 'gateway/preview.caddy')
     $inputs = @{ 'rootfs.tar' = 'build/payload/rootfs.tar' }
     $console = Get-Content config/console.json -Raw | ConvertFrom-Json
     $consoleSource = Join-Path $repo "build/payload/$($console.path)"
     if (-not (Test-Path -LiteralPath $consoleSource -PathType Leaf)) { throw "Pinned offline console asset missing: $consoleSource" }
     if ((Get-FileHash -LiteralPath $consoleSource -Algorithm SHA256).Hash.ToLowerInvariant() -ne $console.sha256) { throw 'Pinned console SHA-256 mismatch' }
     $inputs[$console.path] = "build/payload/$($console.path)"
+    $preview = Get-Content config/preview-inputs.json -Raw | ConvertFrom-Json
+    foreach ($item in @(@('bundle.tar.gz','bundle_sha256'), @('manifest.json','manifest_sha256'), @('provenance.json','provenance_sha256'))) {
+        $source = "build/payload/preview/$($item[0])"
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() -cne $preview.($item[1])) { throw 'Approved Preview input missing or changed' }
+        $inputs["preview/$($item[0])"] = $source
+    }
     foreach ($role in 'gateway','dns','mesh','compute') { $inputs["images/$role.oci.tar"] = "build/payload/images/$role.oci.tar" }
     foreach ($relative in $inputs.Keys) {
         $source = Join-Path $repo $inputs[$relative]
@@ -183,7 +192,7 @@ try {
         }
         if ((Get-FileHash $source).Hash -ne (Get-FileHash $destination).Hash) { throw "Stale staged input: $relative" }
     }
-    $entries = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object Name -ne 'manifest.json' | Sort-Object FullName | ForEach-Object {
+    $entries = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object FullName -ne (Join-Path $stage 'manifest.json') | Sort-Object FullName | ForEach-Object {
         @{ path=$_.FullName.Substring($stage.Length+1).Replace('\','/'); sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
     })
     $manifest = Join-Path $stage 'manifest.json'

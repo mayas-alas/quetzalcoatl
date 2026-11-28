@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 # This is the only automatic release write: create a new unpublished candidate.
 # No update/delete, tag push, clobber, or publication command belongs in this path.
-if ($env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/main' -or $env:CLI_MODE -cne 'preview') {
-    throw 'Preview candidates require a push to main and the isolated source preview'
+if ($env:CLI_MODE -cne 'preview' -or -not (($env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_REF -ceq 'refs/heads/main') -or ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_REF -clike 'refs/heads/*' -and $env:REQUESTED_PUBLICATION -cne 'true'))) {
+    throw 'Candidates require an isolated source preview on main push or a deliberate branch dispatch without publication'
 }
 if ($env:GITHUB_SHA -cnotmatch '^[0-9a-f]{40}$' -or $env:GITHUB_RUN_ID -cnotmatch '^[0-9]+$' -or
     $env:GITHUB_RUN_ATTEMPT -cnotmatch '^[1-9][0-9]*$' -or $env:GNX_VERSION -cnotmatch '^\d+\.\d+\.\d+$' -or
