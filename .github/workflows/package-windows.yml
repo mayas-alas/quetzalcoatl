@@ -15,6 +15,9 @@ on:
       publish_release:
         type: boolean
         default: false
+      upload_setup_candidate:
+        type: boolean
+        default: false
     outputs:
       version:
         value: ${{ jobs.package.outputs.version }}
@@ -34,6 +37,7 @@ jobs:
       REQUESTED_PAYLOAD_RELEASE: ${{ inputs.payload_release }}
       REQUESTED_PAYLOAD_SHA256: ${{ inputs.payload_sha256 }}
       REQUESTED_PUBLICATION: ${{ inputs.publish_release }}
+      REQUESTED_SETUP_CANDIDATE: ${{ inputs.upload_setup_candidate }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, Node 24
@@ -42,6 +46,9 @@ jobs:
 
       - name: Resolve event-specific build configuration
         run: |
+          if ($env:REQUESTED_SETUP_CANDIDATE -eq 'true' -and ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:REQUESTED_CLI_MODE -cne 'source' -or $env:REQUESTED_PUBLICATION -eq 'true')) {
+            throw 'Setup candidate upload requires a manual source build without release publication'
+          }
           $config = ./scripts/resolve-installer-config.ps1 -EventName $env:GITHUB_EVENT_NAME -Ref $env:GITHUB_REF -CliMode $env:REQUESTED_CLI_MODE -PayloadRelease $env:REQUESTED_PAYLOAD_RELEASE -PayloadSha256 $env:REQUESTED_PAYLOAD_SHA256 -PublishRelease:($env:REQUESTED_PUBLICATION -eq 'true')
           "CLI_MODE=$($config.CliMode)" >> $env:GITHUB_ENV
           "OUTPUT_ROOT=$($config.OutputRoot)" >> $env:GITHUB_ENV
@@ -224,13 +231,38 @@ jobs:
           retention-days: 1
 
       - name: Preserve canonical CLI and technical provenance
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.upload_setup_candidate }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: gnx-technical-v${{ env.GNX_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.OUTPUT_ROOT }}/v${{ env.GNX_VERSION }}/metadata/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Prepare setup-only candidate from verified outputs
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_setup_candidate && !inputs.publish_release && env.CLI_MODE == 'source' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = Join-Path $PWD "$env:OUTPUT_ROOT/v$env:GNX_VERSION"
+          $candidate = Join-Path $output 'setup-candidate'
+          $setupHash = @(Get-Content -LiteralPath (Join-Path $output 'installers/SHA256SUMS.txt') | Where-Object { $_ -cmatch '^[a-f0-9]{64}  GnxCoreSetup\.exe$' })
+          if ($setupHash.Count -ne 1) { throw 'Expected exactly one verified setup checksum' }
+          $provenance = Join-Path $output 'metadata/build-provenance.json'
+          if ((Get-Content -LiteralPath $provenance -Raw | ConvertFrom-Json).source_commit -cne $env:GITHUB_SHA) { throw 'Setup provenance does not match the dispatched commit' }
+          New-Item -ItemType Directory -Path $candidate | Out-Null
+          Move-Item -LiteralPath (Join-Path $output 'installers/GnxCoreSetup.exe') -Destination $candidate
+          Copy-Item -LiteralPath $provenance -Destination $candidate
+          [IO.File]::WriteAllText((Join-Path $candidate 'SHA256SUMS.txt'), $setupHash[0] + "`n", [Text.UTF8Encoding]::new($false))
+
+      - name: Preserve setup-only candidate for manual acceptance
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_setup_candidate && !inputs.publish_release && env.CLI_MODE == 'source' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gnx-setup-candidate-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUTPUT_ROOT }}/v${{ env.GNX_VERSION }}/setup-candidate/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
       - name: Stage unique unpublished main candidate (installers and checksums only)
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLI_MODE == 'preview' }}

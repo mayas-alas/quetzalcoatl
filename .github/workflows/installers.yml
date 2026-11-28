@@ -26,6 +26,11 @@ on:
         required: true
         default: false
         type: boolean
+      upload_setup_candidate:
+        description: 'Keep setup EXE, checksum and provenance for 1 day (source mode only; no publication)'
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -56,6 +61,7 @@ jobs:
       payload_release: ${{ inputs.payload_release }}
       payload_sha256: ${{ inputs.payload_sha256 }}
       publish_release: ${{ inputs.publish_release }}
+      upload_setup_candidate: ${{ inputs.upload_setup_candidate }}
 
   release:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
