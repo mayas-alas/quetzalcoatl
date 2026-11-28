@@ -78,8 +78,22 @@ $gnx = "$env:ProgramFiles\GnX Core\gnx.exe"
 | `update --apply --force` | Selecciona primero la release pública y recrea después el nodo. No reinicia Windows ni purga otras WSL. |
 | `update --resume` | En las fuentes 0.0.33 continúa la preparación del nodo parcial propio tras una recreación interrumpida sin instalador pendiente. Exige `PREPARAR`; no repite el borrado ni restaura el nodo anterior. |
 
-Se usa la ruta explícita porque el instalador no modifica `PATH`. No introduzcas
-keys ni contraseñas en argumentos, la app informativa, logs o chat. Los formularios
+Los instaladores construidos desde estas fuentes añaden el directorio instalado
+de la CLI al final del `PATH` de máquina mediante MSI, también al usar el EXE.
+La reparación conserva una sola entrada y la desinstalación la retira, preservando
+las demás rutas. Las candidatas anteriores pueden requerir la ruta explícita.
+Tras instalar o reparar, abre una **Windows PowerShell 5.1 nueva** desde Inicio
+(cierra también Windows Terminal si ya estaba abierto) y verifica:
+
+```powershell
+Get-Command gnx -All
+where.exe gnx
+gnx --version
+```
+
+La resolución debe corresponder a `%ProgramFiles%\GnX Core\gnx.exe`. Si hay otro
+`gnx` antes en `PATH`, usa la ruta explícita del producto instalado.
+No introduzcas keys ni contraseñas en argumentos, la app informativa, logs o chat. Los formularios
 de autenticación nativos de PVE se usan únicamente con HTTPS confiable.
 
 En Windows Terminal, pega mediante **Ctrl+Shift+V** o su acción **Pegar** cuando
