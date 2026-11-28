@@ -12,6 +12,54 @@ selector, plataformas, cuentas de host, bootstrap PVE o recetas de LXC.
 
 ## Contrato y preparación
 
+### Candidata Windows con stack integrado
+
+Las fuentes 0.0.42 añaden una selección fija por CLI/pipe administrativo:
+
+```powershell
+& "$env:ProgramFiles\GnX Core\gnx.exe" start
+& "$env:ProgramFiles\GnX Core\gnx.exe" deploy --stack preview
+```
+
+No depende del PATH ni requiere consola WSL/PVE para crear el CT. La cuenta de
+servicio opera únicamente la WSL propia y el PVE `gnx-core-compute`; importa o
+reutiliza la plantilla sellada `rootfs.tar` del MSI después de verificar su hash.
+Reserva un VMID/recibo antes de crear un único LXC no privilegiado `gnx-preview`,
+2 CPU/4 GiB/12 GiB, IP interna `172.30.0.110`. Un conflicto de registro, nombre,
+dirección o propiedad bloquea sin adoptar guests ni recrear el nodo. No inicia
+private-services. Una petición no puede enviar comandos, rutas o archivos a
+este perfil: la carga se toma del payload protegido y su pin compilado.
+
+[config/preview-inputs.json](../../config/preview-inputs.json) aprueba el bundle
+0.1.0 exacto del run/SHA/digests revisados; MSI/Burn incorpora ese tar, manifiesto
+y procedencia dentro del payload y registra sus hashes en ambos manifiestos.
+No se versionan binarios en Git. La preparación de inputs comprueba que la base
+sellada incluya systemd, Podman/Quadlet, jq, nmcli y herramientas de importación;
+un prerrequisito ausente detiene el empaquetado, sin instalar paquetes por red.
+El guest importa OCI con Podman, contrasta manifest/config ID y arquitectura y
+genera los mismos Quadlets fijando el **config digest local** verificado. Esto
+evita depender de skopeo o de nombres de registro tras `podman load`; conserva
+los manifest digests upstream en la procedencia. `Pull=never` sigue siendo fijo.
+
+Repetir usa `preview-input.json`, reserva/completion y el registro del mismo CT;
+comprueba archivos/pins y arranca/reconcilia unidades conocidas sin reinstalar
+ni borrar la base Memos. Una interrupción parcial conserva CT y recibos para
+diagnóstico, sin asignar otro VMID. Una carga aprobada distinta exige migración
+explícita; no crea una segunda instancia silenciosamente. La CA se compara con
+el estado Windows existente antes de publicar; solo se envía su certificado
+público a la comprobación, nunca su clave al guest. Caddy y DNS se reconcilian
+desde la WSL del núcleo, no desde la consola de Compute. El hook de Preview no
+convierte la salud de sus aplicaciones en condición de arranque de PVE.
+
+Instalación limpia importa la base en una WSL dedicada nueva. Actualizar desde
+v0.0.41 a la candidata 0.0.42 conserva WSL, SID, CA, credenciales y datos y aplica
+solo el payload nuevo; no es recreación ni usa `update --force`. Sustituir una
+candidata 0.0.42 por otra de la misma versión no demuestra reaplicación: el
+bootstrap existente usa `applied-version`. No se atribuye esta integración al
+EXE publicado v0.0.41 ni se acredita aquí aceptación limpia/upgrade/runtime.
+
+### Bundle Linux independiente
+
 El coordinador proporciona un **LXC nuevo, no privilegiado**, hostname
 `gnx-preview`, linux/amd64, con systemd, Podman/Quadlet y skopeo ya disponibles.
 Dimensionar inicialmente 2 CPU, 4 GiB RAM y 12 GiB de disco, como el recorrido de
@@ -206,6 +254,14 @@ Después de reiniciar unidades UI/Memos, gateway, resolver y compute, comprobar:
 
 Los checks CI solo prueban formato, integridad y empaquetado. El coordinador
 ejecuta y registra ese e2e antes de decidir publicar el release versionado.
+
+Para aceptar la candidata Windows, instalar el MSI/EXE exacto verificado desde
+Actions (comando en [empaquetado](../../docs/packaging.md#candidata-windows-con-preview)),
+ejecutar `deploy --stack preview`, guardar una nota, realizar `gnx stop`/`gnx start`
+y repetir `deploy --stack preview`. Contrastar el mismo VMID/MAC/recibo, un solo
+CT no privilegiado, nota persistente, CA sin rotación y las tres URLs con Debian,
+WASM/Range y login PVE. Instalación limpia y upgrade desde v0.0.41 son recorridos
+separados; los checks de fuentes/inputs no acreditan ninguno de esos e2e.
 
 Para un instalador propio futuro podrían extraerse el preflight y el contrato de
 payload; MSI/Burn, bootstrap WSL/payload, supervisión del servicio y gestión de

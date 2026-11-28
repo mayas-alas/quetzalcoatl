@@ -30,7 +30,8 @@ foreach ($name in $names) {
     if ($name -ne 'SHA256SUMS.txt' -and @($sums | Where-Object { $_ -ceq "$hash  $name" }).Count -ne 1) { throw "Preview checksum mismatch: $name" }
     $files[$name] = @{ path=$file.FullName; bytes=$file.Length; sha256=$hash }
 }
-$candidate = "ci-main-$env:GITHUB_SHA-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+$lane = if ($env:GITHUB_EVENT_NAME -eq 'push') { 'main' } else { 'branch' }
+$candidate = "ci-$lane-$env:GITHUB_SHA-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
 $endpoint = "repos/$env:GITHUB_REPOSITORY/releases"
 # Read all pages so a collision cannot hide behind older releases. Never adopt a
 # pre-existing or partially uploaded candidate, even if a previous write timed out.
