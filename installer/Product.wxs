@@ -1,7 +1,8 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="GnX Core" Manufacturer="GnX" Version="$(var.Version)" UpgradeCode="7A34F3DC-EA24-4DDF-8ADB-5817BF28BD21" Scope="perMachine">
     <SummaryInformation Description="GnX Core: Rust control, dedicated WSL and native Quadlets" />
-    <MajorUpgrade DowngradeErrorMessage="A newer GnX Core is already installed." />
+    <!-- Remove the old product before installing, inside the rollback transaction. -->
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer GnX Core is already installed." />
     <CustomAction Id="RecoverCore" FileRef="CoreExe" ExeCommand="--msi-recover" Execute="rollback" Impersonate="no" Return="check" />
     <CustomAction Id="RetireCore" FileRef="CoreExe" ExeCommand="--msi-uninstall" Execute="deferred" Impersonate="no" Return="check" />
     <InstallExecuteSequence>
@@ -16,11 +17,17 @@
     </StandardDirectory>
     <Feature Id="Core" Title="GnX Core" Level="1">
       <ComponentRef Id="CoreBinary" />
+      <ComponentRef Id="CoreCliPath" />
       <ComponentRef Id="CoreLicense" />
       <ComponentGroupRef Id="OfflinePayload" />
     </Feature>
   </Package>
   <Fragment>
+    <!-- Separate identity; INSTALLFOLDER is the directory key path, not PATH. -->
+    <Component Id="CoreCliPath" Directory="INSTALLFOLDER" Guid="259EDAD6-1E3B-4EBF-8FBD-E323910F906D" KeyPath="yes">
+      <CreateFolder />
+      <Environment Id="CoreCliPathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" Permanent="no" />
+    </Component>
     <Component Id="CoreLicense" Directory="INSTALLFOLDER" Guid="B266DE54-74B5-48C1-A7C2-C3994F308A37">
       <File Id="CoreLicenseFile" Source="$(sys.SOURCEFILEDIR)\..\LICENSE" Name="LICENSE" KeyPath="yes" />
     </Component>
