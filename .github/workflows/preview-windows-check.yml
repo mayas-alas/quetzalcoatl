@@ -1,0 +1,30 @@
+name: Preview Windows source checks
+on:
+  pull_request:
+    paths: ['apps/gnx/**', 'config/preview-inputs.json', 'scripts/**', 'stacks/preview/**', '.github/workflows/preview-windows-check.yml', '.github/workflows/package-windows.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare the canonical pinned Go toolchain
+        run: ./scripts/prepare-go.ps1
+      - name: Check Rust and PowerShell sources without building installers
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE) { throw 'Rust format failed' }
+          cargo clippy --locked -- -D warnings
+          if ($LASTEXITCODE) { throw 'Rust static analysis failed' }
+          foreach ($path in @('scripts/build.ps1','scripts/prepare-preview-payload.ps1','scripts/prepare-go.ps1','scripts/resolve-installer-config.ps1','scripts/stage-preview-release.ps1')) {
+            $errors = $null
+            [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { throw "PowerShell syntax failed: $path" }
+          }
