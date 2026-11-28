@@ -53,6 +53,16 @@ if [[ ! -e "$root/installed" ]]; then
 fi
 [[ ! -L "$root/installed" && $(cat "$root/installed") == "$expected" ]]
 cd "$root/bundle"
+for role in node memos; do
+    unit=preview-ui.container
+    if [[ "$role" == memos ]]; then unit=preview-memos.container; fi
+    config=$(jq -r --arg role "$role" '.image_configs[$role]' provenance.json)
+    [[ "$config" =~ ^sha256:[a-f0-9]{64}$ && ! -L /etc/containers/systemd/$unit ]]
+    podman image exists "$config"
+    cmp -s <(sed "s|^Image=.*$|Image=$config|" "quadlets/$unit") "/etc/containers/systemd/$unit"
+done
+cmp -s quadlets/preview.network /etc/containers/systemd/preview.network
+cmp -s config/memos/instance.json /etc/gnx-app/config/preview/memos/instance.json
 node=$(jq -r .image_configs.node provenance.json)
 podman run --rm --pull=never --network=none "$node" node --input-type=module -e 'if(process.version!=="v26.13.1" || typeof WebAssembly.Suspending!=="function" || typeof WebAssembly.promising!=="function") process.exit(1)'
 systemctl daemon-reload
