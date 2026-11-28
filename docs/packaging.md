@@ -206,8 +206,18 @@ En la ejecución manual, `cli_mode` distingue dos rutas:
   Cargo y genera `releases/v<versión>/gnx.exe` antes de empaquetar. No sustituye
   binarios versionados para acomodar otro toolchain.
 
-El artefacto técnico conserva el CLI, los hashes y `build-provenance.json` con
-commit, modo y toolchain del runner. En modo `versioned`, ese toolchain no se
+La opción manual `upload_setup_candidate` (predeterminada `false`) requiere
+`cli_mode=source` y `publish_release=false`; se rechaza combinarla con publicación.
+Tras los mismos gates de empaquetado, conserva solo `GnxCoreSetup.exe`, su
+`SHA256SUMS.txt` de una entrada y `build-provenance.json` en el artefacto
+`gnx-setup-candidate-<commit completo>-<run>-<intento>` durante **1 día**, sin
+compresión adicional, tags ni releases. El EXE incorpora el MSI; no se sube además
+el MSI ni el CLI técnico en esta ruta. Descargar antes de su caducidad, comprobar
+el hash del EXE y contrastar el commit/run de la procedencia con Actions antes
+de probarlo. Empaquetado correcto no acredita instalación ni aceptación.
+
+En las otras ejecuciones manuales, el artefacto técnico conserva el CLI, los hashes
+y `build-provenance.json` con commit, modo y toolchain del runner. En modo `versioned`, ese toolchain no se
 atribuye a la compilación del CLI reutilizado. La procedencia no acredita
 instalación, aceptación ni que el binario generado haya sido incorporado a Git.
 Se descarga desde el run como `gnx-technical-v<versión>-<run>-<intento>` y se retiene
