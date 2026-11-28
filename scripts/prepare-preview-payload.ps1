@@ -1,7 +1,15 @@
-param([Parameter(Mandatory)][string]$Archive)
+param([string]$Archive)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $pin = Get-Content (Join-Path $repo 'config/preview-inputs.json') -Raw | ConvertFrom-Json
+if (-not $Archive) {
+    if ($PSVersionTable.PSVersion -lt [version]'7.4' -or $env:GITHUB_REPOSITORY -cne 'mayas-alas/quetzalcoatl') { throw 'Approved input download requires repository Actions and PowerShell 7.4' }
+    $meta = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($pin.artifact_id)" | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $meta.expired -or $meta.workflow_run.id -ne $pin.run_id -or $meta.workflow_run.head_sha -cne $pin.source_commit -or $meta.digest -cne "sha256:$($pin.artifact_sha256)") { throw 'Approved Preview artifact missing, expired or mismatched; no replacement selected' }
+    $Archive = Join-Path $env:RUNNER_TEMP 'gnx-preview-input.zip'
+    gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($pin.artifact_id)/zip" > $Archive
+    if ($LASTEXITCODE -ne 0) { throw 'Preview input download failed' }
+}
 if ((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $pin.artifact_sha256) { throw 'Preview artifact ZIP differs from approved input' }
 $prefix = "gnx-preview-$($pin.version)-$($pin.source_commit)/"
 $names = @("gnx-preview-$($pin.version).tar.gz", 'manifest.json', 'provenance.json', 'SHA256SUMS')
