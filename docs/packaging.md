@@ -3,9 +3,12 @@
 El [bundle técnico GNX Preview Linux](../stacks/preview/README.md) tiene versión y
 workflow propios: valida y archiva el desktop publicado y dos imágenes OCI por
 digest, sin recompilar el núcleo ni cambiar GnxCoreSetup.exe v0.0.41. Conserva
-manifiesto, checksums y procedencia; CI solo genera artefactos. Su publicación
-deliberada por el coordinador queda sujeta a la aceptación HTTPS desde un cliente
-confiable. Las reglas MSI/EXE de este documento siguen rigiendo la vía Windows.
+manifiesto, checksums y procedencia; PR y push solo generan candidatos. Su
+publicación usa el job manual separado `publish`, desde la rama por defecto,
+con run/SHA/tag y comentario de aceptación de las tres URLs: valida el artefacto
+existente sin reconstruirlo. Solo ese job tiene escritura. El comando y gates
+están en el README del bundle; las reglas MSI/EXE de este documento siguen
+rigiendo la vía Windows.
 
 ## Herramientas y salidas
 

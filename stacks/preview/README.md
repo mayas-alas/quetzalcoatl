@@ -54,7 +54,8 @@ revoca enlaces compartidos que un administrador cree posteriormente.
 
 La Action [GNX Preview Linux bundle](../../.github/workflows/preview-linux.yml)
 valida formato/generación nativa Quadlet y empaqueta los artefactos fijados en PR, push relevante a main o
-ejecución manual. No compila el producto, no publica releases ni accede a PVE.
+ejecución manual con `publish=false`. Esta fase de candidato no compila el
+producto, no publica releases ni accede a PVE.
 Para reproducir en un builder Linux con Node, curl, skopeo, GNU tar y gzip:
 
 ```sh
@@ -71,6 +72,50 @@ nombres y normaliza propietario, modo de formato y timestamps; gzip omite fecha
 y nombre. Repetir el mismo commit con las mismas entradas/herramientas produce
 el mismo bundle; cambiar herramientas requiere comparar hashes. La procedencia
 vincula integridad y origen, no acredita aceptación ni firma de autor.
+
+### Publicar un candidato aceptado
+
+Después de integrar este workflow, la publicación es otra ejecución manual,
+desde la rama por defecto (`main` actualmente), con `publish=true`. No vuelve a
+empaquetar: selecciona exactamente el artefacto `gnx-preview-linux-<SHA>` de un
+run exitoso de este mismo workflow/repositorio. El SHA debe estar integrado en
+la revisión de la rama por defecto que ejecuta la publicación; si la integración
+fue squash y el SHA anterior no es ancestro, revisar y aceptar el candidato nuevo
+generado sobre main. No se ejecutan scripts del candidato.
+
+Antes de dispararla, revisar el run, su artefacto no caducado (retención siete
+días), `manifest.json`, `provenance.json` y `SHA256SUMS`, y comprobar el runtime
+con esos mismos bytes. Registrar en un comentario de issue/PR de este repo el
+SHA completo, el SHA-256 del **tar.gz interior** y las tres URLs literales
+`https://ui.kernel.gnx`, `https://notas.gnx`, `https://compute.gnx`. El comentario
+de aceptación debe identificar fecha/cliente confiable, CA existente y servicios
+reiniciados, y resultados: UI aislada/WASM/Range/sesión Debian, Memos privado con
+login y persistencia, y PVE real con TLS/login nuevo, según la lista de aceptación
+de abajo. La comprobación de compute por sí sola no acepta UI/Notas. No incluir
+credenciales ni claves. Ese comentario enlazado es la evidencia humana: el job
+verifica su vínculo con SHA/hash/orígenes, no sustituye el e2e.
+
+Con los valores revisados, el coordinador ejecuta (reemplazar los marcadores):
+
+```sh
+gh workflow run preview-linux.yml --repo mayas-alas/quetzalcoatl --ref main \
+  -f publish=true -f candidate_run_id=RUN_ID -f candidate_sha=SHA_COMPLETO \
+  -f release_tag=gnx-preview-v0.1.0 \
+  -f acceptance_url=https://github.com/mayas-alas/quetzalcoatl/pull/4#issuecomment-COMENTARIO
+```
+
+Solo el job `publish` obtiene `contents:write`; PR y push ordinario no pueden
+ejecutarlo. Verifica metadatos y digest ZIP de GitHub, los tres checksums de la
+distribución, manifiesto contra el SHA de fuentes y procedencia exterior/interior.
+El tag debe coincidir con la versión del manifiesto y usar el espacio
+`gnx-preview-v…`, separado de las releases Windows. Rechaza un tag que apunte a
+otro SHA y cualquier release ya existente. Crea un borrador nuevo, verifica los
+cuatro assets subidos por tamaño/digest y solo entonces publica esa pre-release,
+sin cambiar la release marcada latest ni reconstruir el candidato. Las notas
+enlazan run, SHA, artefacto, hash y aceptación; el resumen de Actions enlaza la
+release. Una operación parcial/desconocida deja tag/borrador para inspección
+administrativa, sin sobrescribir assets, mover tags ni reintentar una escritura
+a ciegas. No hay entorno obligatorio ni publicación implícita por integrar el PR.
 
 Tras descargar el artefacto, el coordinador verifica el `SHA256SUMS` exterior
 desde una fuente confiable, extrae el bundle, y lo transfiere al guest sin
