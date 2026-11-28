@@ -23,7 +23,7 @@ assert(env.GH_TOKEN && env.RUNNER_TEMP);
 const root = `https://api.github.com/repos/${repo}`;
 const headers = { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
 async function api(path, { method = 'GET', body, optional = false } = {}) {
-  const response = await fetch(`${root}/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(path ? `${root}/${path}` : root, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (optional && response.status === 404) return null;
   assert(response.ok, `GitHub ${method} ${path}: HTTP ${response.status}; inspect state before retrying mutations`);
   return response.json();
