@@ -117,13 +117,18 @@ async function tagCommit() {
   return object.sha;
 }
 await tagCommit();
-assert.equal(await api(`releases/tags/${tag}`, { optional: true }), null, 'Release already exists; inspect it without replacing assets or retrying publication');
+// The by-tag REST endpoint can omit drafts. Inventory them through gh as well.
+const releases = JSON.parse(command('gh', ['release', 'list', '--repo', repo, '--limit', '1000', '--json', 'tagName']));
+assert(releases.length < 1000, 'Release inventory may be truncated; inspect before publishing');
+assert(!releases.some((release) => release.tagName === tag), 'Release already exists; inspect it without replacing assets or retrying publication');
 const notes = join(directory, 'release-notes.md');
 writeFileSync(notes, `GNX Preview ${manifest.version}\n\nCandidate: https://github.com/${repo}/actions/runs/${runId}\nSource: ${sha}\nArtifact ID: ${artifact.id}\nArtifact ZIP: ${artifact.digest}\nBundle SHA-256: ${checksums.get(bundleName)}\nAcceptance: ${evidence}\nPublished deliberately by ${env.GITHUB_ACTOR} from https://github.com/${repo}/actions/runs/${env.GITHUB_RUN_ID}\n`);
 // All validation precedes writes. Partial/unknown results remain for manual inspection.
 if (!await tagCommit()) await api('git/refs', { method: 'POST', body: { ref: `refs/tags/${tag}`, sha } });
 command('gh', ['release', 'create', tag, ...names.map((name) => join(directory, name)), '--repo', repo, '--verify-tag', '--draft', '--prerelease', '--latest=false', '--title', `GNX Preview ${manifest.version}`, '--notes-file', notes]);
-const release = await api(`releases/tags/${tag}`);
+const { databaseId } = JSON.parse(command('gh', ['release', 'view', tag, '--repo', repo, '--json', 'databaseId']));
+assert(Number.isSafeInteger(databaseId) && databaseId > 0);
+const release = await api(`releases/${databaseId}`);
 assert.equal(release.draft, true);
 assert.deepEqual(release.assets.map((asset) => asset.name).sort(), [...names].sort());
 for (const asset of release.assets) {
@@ -132,7 +137,7 @@ for (const asset of release.assets) {
 }
 await tagCommit();
 command('gh', ['release', 'edit', tag, '--repo', repo, '--draft=false', '--prerelease', '--latest=false']);
-const published = await api(`releases/tags/${tag}`);
+const published = await api(`releases/${databaseId}`);
 assert.equal(published.draft, false);
 await tagCommit();
 appendFileSync(env.GITHUB_STEP_SUMMARY, `Published [${tag}](${published.html_url}) from reviewed run ${runId}, SHA ${sha}, artifact ${artifact.id}.\n\nAcceptance: ${evidence}\n`);
