@@ -83,6 +83,14 @@ pub fn verify(root: &Path) -> io::Result<Vec<String>> {
         "config/quadlet/gnx-core-gateway.container",
         "config/systemd/gnx-core-crl.service",
         "config/systemd/gnx-core-crl.timer",
+        "config/preview-inputs.json",
+        "preview/bundle.tar.gz",
+        "preview/manifest.json",
+        "preview/provenance.json",
+        "scripts/preview-guest.run",
+        "scripts/preview-register.run",
+        "scripts/preview-access.run",
+        "config/gateway/preview.caddy",
     ];
     for name in required {
         if !manifest.files.iter().any(|entry| entry.path == name) {
@@ -90,6 +98,33 @@ pub fn verify(root: &Path) -> io::Result<Vec<String>> {
         }
     }
     let mut seen = std::collections::HashSet::new();
+    let pin: serde_json::Value =
+        serde_json::from_str(include_str!("../../../config/preview-inputs.json"))
+            .map_err(io::Error::other)?;
+    if fs::read(root.join("config/preview-inputs.json"))?
+        != include_bytes!("../../../config/preview-inputs.json")
+    {
+        return Err(io::Error::other(
+            "input Preview difiere del aprobado al compilar",
+        ));
+    }
+    for (path, key) in [
+        ("preview/bundle.tar.gz", "bundle_sha256"),
+        ("preview/manifest.json", "manifest_sha256"),
+        ("preview/provenance.json", "provenance_sha256"),
+    ] {
+        if manifest
+            .files
+            .iter()
+            .find(|entry| entry.path == path)
+            .map(|entry| entry.sha256.as_str())
+            != pin[key].as_str()
+        {
+            return Err(io::Error::other(
+                "payload Preview no coincide con el input aprobado",
+            ));
+        }
+    }
     let mut paths = Vec::new();
     for entry in manifest.files {
         let path = Path::new(&entry.path);

@@ -13,6 +13,7 @@ on:
         options:
           - versioned
           - source
+          - preview
       payload_release:
         description: 'Release tag containing gnx-offline-inputs.zip in this repository'
         required: true
@@ -44,12 +45,14 @@ jobs:
       # The same runner stages the large installers as an unpublished candidate;
       # handing them to another job would require multi-GiB Actions artifacts.
       contents: write
+      actions: read
     uses: ./.github/workflows/package-windows.yml
 
   package:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: write
+      actions: read
     uses: ./.github/workflows/package-windows.yml
     with:
       cli_mode: ${{ inputs.cli_mode }}

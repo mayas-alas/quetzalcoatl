@@ -1,6 +1,52 @@
 # Compilación y empaquetado
 
+El [bundle técnico GNX Preview Linux](../stacks/preview/README.md) tiene versión y
+workflow propios: valida y archiva el desktop publicado y dos imágenes OCI por
+digest, sin recompilar el núcleo ni cambiar GnxCoreSetup.exe v0.0.41. Conserva
+manifiesto, checksums y procedencia; PR y push solo generan candidatos. Su
+publicación usa el job manual separado `publish`, desde la rama por defecto,
+con run/SHA/tag y comentario de aceptación de las tres URLs: valida el artefacto
+existente sin reconstruirlo. Solo ese job tiene escritura. El comando y gates
+están en el README del bundle; las reglas MSI/EXE de este documento siguen
+rigiendo la vía Windows.
+
 ## Herramientas y salidas
+
+### Candidata Windows con Preview
+
+La vía es el empaquetador común `scripts/build.ps1 -Package -Preview`, sin adoptar
+un CLI canónico ni publicar la candidata. El coordinador puede compilar la rama
+del PR con el workflow Windows existente, sin depender de la rama del PATH:
+
+```sh
+gh workflow run installers.yml --repo mayas-alas/quetzalcoatl \
+  --ref mayas-alas/gnx-preview-https -f cli_mode=preview \
+  -f payload_release=offline-inputs-v0.0.22 \
+  -f payload_sha256=0ce6e8842caa14321b73e3c1ca38016f1425a49452190a71871c0cf213ea5a11 \
+  -f publish_release=false
+```
+
+El workflow descarga el ZIP base fijado y el input Preview aprobado por
+`config/preview-inputs.json`, verifica hashes/procedencia y presencia de los
+prerrequisitos del guest en el rootfs limpio, y llama al mismo build MSI/Burn.
+No descarga componentes al desplegar. En un host de build con inputs locales,
+preparar el ZIP base con `prepare-ci-payload.ps1 -Preview` y el ZIP aprobado con
+`prepare-preview-payload.ps1 -Archive <archivo>` antes del build común.
+
+La candidata queda en un borrador **sin publicar** `ci-branch-<SHA>-<run>-<intento>`
+con MSI/EXE/SHA256SUMS; el artefacto pequeño de Actions conserva manifiesto,
+`build-provenance.json` con `preview_input` y hashes. No se ejecuta este build
+completo como parte de las comprobaciones del PR. Los límites originales de
+disco, WiX, MSI incorporado, hashes y 2 GiB por asset siguen siendo obligatorios.
+El input aprobado de Actions vence a los siete días: si falta/caduca, se detiene
+en vez de elegir `latest`; otro input exige revisar y cambiar el pin. Publicar
+el bundle Linux aceptado y promover ese input a almacenamiento duradero son
+acciones posteriores del coordinador, no una publicación implícita de Windows.
+
+La aplicación manual de esta candidata distingue upgrade v0.0.41→0.0.42, que
+preserva la WSL existente, de instalación limpia sobre infraestructura Windows
+preparada. Ninguna implica recreación destructiva; la prueba de uno no acredita
+el otro. El recorrido de aceptación y los límites están en el README de Preview.
 
 - Windows x64, Rust/Cargo compatible con `Cargo.toml` y `Cargo.lock`.
 - .NET SDK 8 para WiX 5.0.2 y Burn; no es requisito runtime del producto.

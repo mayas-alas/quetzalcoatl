@@ -337,7 +337,10 @@ async fn request_once(
         catalog,
         progress: matches!(
             operation,
-            Operation::Deploy | Operation::DeployKluster | Operation::DeployKestra
+            Operation::Deploy
+                | Operation::DeployKluster
+                | Operation::DeployKestra
+                | Operation::DeployPreview
         ),
         recover_missing,
     };
@@ -368,6 +371,7 @@ async fn request_once(
         Operation::Deploy
             | Operation::DeployKluster
             | Operation::DeployKestra
+            | Operation::DeployPreview
             | Operation::UpdateCheck
             | Operation::UpdateApply
     ) {

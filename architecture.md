@@ -242,6 +242,23 @@ no se acreditan por iniciar sus contenedores.
 
 ## Despliegue por Rust y PVE
 
+La selección fija `DeployPreview` recorre CLI/pipe/servicio/WSL propia y reutiliza
+`deploy.rs` para plantilla sellada verificada, reserva previa y ownership de un
+LXC no privilegiado. `preview-input.json` liga SID/GUID a la carga aprobada del
+MSI; el guest importa los OCI offline y preserva sus datos al repetir. El perfil
+no recibe scripts ni rutas del cliente. La candidata nueva actualiza el payload
+de una WSL v0.0.41 conservada, sin recrearla ni desplegar el stack privado.
+
+El corte externo [GNX Preview Linux](stacks/preview/README.md) usa Quadlets
+nativos y un manifiesto versionado sobre un LXC ya aprovisionado. El desktop
+publicado se monta de solo lectura en Node fijado por digest; Memos conserva
+su estado bajo `/var/lib/gnx-app/preview/`. `preview-stack.json` vincula
+VMID/digest/MAC y target administrado con la CA verificada. Su reconciliador
+reusa los imports Caddy, la ruta `/32` y split DNS del nodo sin reemplazar el
+registro privado ni el transporte TLS de compute. La carpeta Linux independiente
+no habilita una operación genérica de shell/importación por el pipe; su
+aplicación/e2e se distingue de DeployPreview.
+
 `DeployKestra` selecciona un bundle fijo incorporado en Rust: red bridge,
 PostgreSQL y Kestra standalone. Antes de reservar el LXC, `kestra-input.json`
 conserva archivos y secretos aleatorios bajo las ACL Windows, ligados al SID/GUID

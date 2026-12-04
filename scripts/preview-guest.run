@@ -1,0 +1,72 @@
+#!/usr/bin/bash
+# Fixed service-owned offline import, never an administrator-supplied pipe command.
+set -euo pipefail
+umask 077
+mode=${1:?install or check required}
+expected=${2:?approved bundle SHA-256 required}
+[[ "$mode" == install || "$mode" == check ]]
+[[ "$expected" =~ ^[a-f0-9]{64}$ && $(id -u) == 0 && $(hostname) == gnx-preview ]]
+[[ $(systemd-detect-virt --container) == lxc ]]
+awk '$1 == 0 && $2 != 0 {ok=1} END {exit !ok}' /proc/self/uid_map
+root=/var/lib/gnx-preview-input
+if [[ ! -e "$root/installed" ]]; then
+    [[ "$mode" == install && ! -e /var/lib/gnx-app/preview && ! -e "$root/bundle" ]]
+    [[ $(sha256sum "$root/bundle.tar.gz" | cut -d' ' -f1) == "$expected" ]]
+    install -d -m 0700 "$root/bundle"
+    tar -xzf "$root/bundle.tar.gz" --no-same-owner -C "$root/bundle"
+    cd "$root/bundle"
+    sha256sum --strict -c SHA256SUMS >/dev/null
+    for role in node memos; do
+        ref=$(jq -r --arg role "$role" '.images[$role].reference' manifest.json)
+        manifest=${ref##*@sha256:}
+        [[ "$manifest" =~ ^[a-f0-9]{64}$ ]]
+        raw=$(tar -xOf "images/$role.oci.tar" "./blobs/sha256/$manifest")
+        # Command substitution drops the manifest's final newline; hash the raw entry.
+        [[ $(tar -xOf "images/$role.oci.tar" "./blobs/sha256/$manifest" | sha256sum | cut -d' ' -f1) == "$manifest" ]]
+        config=$(jq -r .config.digest <<< "$raw")
+        [[ "$config" =~ ^sha256:[a-f0-9]{64}$ && "$config" == $(jq -r --arg role "$role" '.image_configs[$role]' provenance.json) ]]
+        podman load -i "images/$role.oci.tar" >/dev/null
+        actual=$(podman image inspect --format '{{.Id}}' "$config")
+        [[ "${actual#sha256:}" == "${config#sha256:}" ]]
+        [[ $(podman image inspect --format '{{.Os}}/{{.Architecture}}' "$config") == linux/amd64 ]]
+    done
+    install -d -m 0755 /var/lib/gnx-app/preview/desktop /etc/gnx-app/config/preview/memos
+    install -d -m 0700 -o 10001 -g 10001 /var/lib/gnx-app/preview/memos
+    [[ $(sha256sum payload/gnx-desktop.tar.gz | cut -d' ' -f1) == $(jq -r .desktop.sha256 manifest.json) ]]
+    tar -xzf payload/gnx-desktop.tar.gz --no-same-owner -C /var/lib/gnx-app/preview/desktop
+    chmod -R a+rX /var/lib/gnx-app/preview/desktop
+    chmod 0755 /var/lib/gnx-app /var/lib/gnx-app/preview /etc/gnx-app /etc/gnx-app/config /etc/gnx-app/config/preview
+    install -m 0644 config/memos/instance.json /etc/gnx-app/config/preview/memos/instance.json
+    for role in node memos; do
+        unit=preview-ui.container
+        if [[ "$role" == memos ]]; then unit=preview-memos.container; fi
+        [[ ! -e /etc/containers/systemd/$unit ]]
+        config=$(jq -r --arg role "$role" '.image_configs[$role]' provenance.json)
+        # Pin Podman's verified local config ID: archive imports need no registry names/skopeo.
+        sed "s|^Image=.*$|Image=$config|" "quadlets/$unit" > "/etc/containers/systemd/$unit"
+        chmod 0644 "/etc/containers/systemd/$unit"
+    done
+    [[ ! -e /etc/containers/systemd/preview.network ]]
+    install -m 0644 quadlets/preview.network /etc/containers/systemd/preview.network
+    printf '%s\n' "$expected" > "$root/installed"
+    chmod 0600 "$root/installed"
+fi
+[[ ! -L "$root/installed" && $(cat "$root/installed") == "$expected" ]]
+cd "$root/bundle"
+for role in node memos; do
+    unit=preview-ui.container
+    if [[ "$role" == memos ]]; then unit=preview-memos.container; fi
+    config=$(jq -r --arg role "$role" '.image_configs[$role]' provenance.json)
+    [[ "$config" =~ ^sha256:[a-f0-9]{64}$ && ! -L /etc/containers/systemd/$unit ]]
+    podman image exists "$config"
+    cmp -s <(sed "s|^Image=.*$|Image=$config|" "quadlets/$unit") "/etc/containers/systemd/$unit"
+done
+cmp -s quadlets/preview.network /etc/containers/systemd/preview.network
+cmp -s config/memos/instance.json /etc/gnx-app/config/preview/memos/instance.json
+node=$(jq -r .image_configs.node provenance.json)
+podman run --rm --pull=never --network=none "$node" node --input-type=module -e 'if(process.version!=="v26.13.1" || typeof WebAssembly.Suspending!=="function" || typeof WebAssembly.promising!=="function") process.exit(1)'
+systemctl daemon-reload
+systemctl start preview-ui.service preview-memos.service
+for unit in preview-ui.service preview-memos.service; do
+    [[ $(systemctl show "$unit" -p ActiveState --value) == active ]]
+done

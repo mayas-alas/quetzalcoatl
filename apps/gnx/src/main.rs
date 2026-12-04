@@ -21,7 +21,7 @@ fn run() -> std::io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
         [] => {
-            println!("gnx deploy --stack kluster|kestra");
+            println!("gnx deploy --stack kluster|kestra|preview");
             println!(
                 "gnx start | stop | status | enroll | password | recovery | deploy [carpeta] | update --check|--apply [catalogo.json] | update --force | update --resume"
             );
@@ -29,6 +29,9 @@ fn run() -> std::io::Result<bool> {
             Ok(true)
         }
         [arg] if arg == "--help" || arg == "-h" => {
+            println!(
+                "gnx deploy --stack preview: UI GNX y Memos privado en un único LXC no privilegiado, carga offline verificada y HTTPS con la CA existente; repetir conserva guest y datos."
+            );
             println!(
                 "gnx deploy --stack kestra: Kestra y PostgreSQL en un LXC propio no privilegiado, 2 vCPU/6 GiB RAM; UI solo en loopback del guest, sin socket del host. Configuración y credenciales persistentes protegidas."
             );
@@ -114,6 +117,12 @@ fn run() -> std::io::Result<bool> {
                 .map(|path| updates::Catalog::read(std::path::Path::new(path)))
                 .transpose()?;
             let response = windows::update(operation, catalog)?;
+            println!("{}", response.message);
+            Ok(response.ok)
+        }
+        #[cfg(windows)]
+        [arg, selector, name] if arg == "deploy" && selector == "--stack" && name == "preview" => {
+            let response = windows::client(protocol::Operation::DeployPreview)?;
             println!("{}", response.message);
             Ok(response.ok)
         }

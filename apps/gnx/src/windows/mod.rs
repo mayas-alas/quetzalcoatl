@@ -10,6 +10,7 @@ mod kluster;
 mod maintenance;
 mod node;
 mod pipe;
+mod preview;
 mod product_update;
 mod recreation;
 mod release_source;

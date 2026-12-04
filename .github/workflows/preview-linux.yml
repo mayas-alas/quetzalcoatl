@@ -1,0 +1,95 @@
+name: GNX Preview Linux bundle
+
+on:
+  pull_request:
+    paths: ['stacks/preview/**', 'config/pki/node.ext', 'config/compute/stack-dns.conf', 'scripts/tls.run', 'scripts/configure.run', 'scripts/publish-preview.mjs', 'apps/gnx/src/windows/access.rs', '.github/workflows/preview-linux.yml']
+  push:
+    branches: [main]
+    paths: ['stacks/preview/**', 'config/pki/node.ext', 'config/compute/stack-dns.conf', 'scripts/tls.run', 'scripts/configure.run', 'scripts/publish-preview.mjs', 'apps/gnx/src/windows/access.rs', '.github/workflows/preview-linux.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish an accepted existing candidate (default branch only; never rebuilds)'
+        type: boolean
+        default: false
+      candidate_run_id:
+        description: 'Successful reviewed candidate run ID'
+        type: string
+      candidate_sha:
+        description: 'Full candidate source SHA, already integrated into the default branch'
+        type: string
+      release_tag:
+        description: 'Namespaced version tag: gnx-preview-v<manifest version>'
+        type: string
+      acceptance_url:
+        description: 'Repository issue/PR comment linking candidate SHA, bundle hash and accepted three-URL e2e'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.publish }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v4.4.0
+        with:
+          node-version: '26.13.1'
+      - name: Validate source format (no compilation)
+        run: |
+          node --check stacks/preview/scripts/bundle.mjs
+          node --check scripts/publish-preview.mjs
+          node stacks/preview/scripts/bundle.mjs
+          git diff --check
+          for file in stacks/preview/scripts/*.run scripts/tls.run scripts/configure.run; do bash -n "$file"; done
+      - name: Prepare native packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y skopeo podman
+      - name: Validate native Quadlet generation without starting containers
+        run: |
+          QUADLET_UNIT_DIRS="$PWD/stacks/preview/quadlets" /usr/lib/systemd/system-generators/podman-system-generator --dryrun
+      - name: Package pinned desktop and offline OCI archives
+        run: node stacks/preview/scripts/bundle.mjs --package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gnx-preview-linux-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            build/gnx-preview-*/*.tar.gz
+            build/gnx-preview-*/manifest.json
+            build/gnx-preview-*/provenance.json
+            build/gnx-preview-*/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record acceptance boundary
+        run: echo 'Offline candidate only. Publication requires a separate manual dispatch from the default branch after trusted-client e2e acceptance.' >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      issues: read
+    concurrency:
+      group: gnx-preview-release-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v4.4.0
+        with:
+          node-version: '26.13.1'
+      - name: Verify and publish the exact accepted candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-preview.mjs

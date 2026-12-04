@@ -242,6 +242,7 @@ fn validate_quadlet(text: &str) -> io::Result<()> {
                     | "Notify"
                     | "DropCapability"
                     | "NoNewPrivileges"
+                    | "ReadOnly"
                     | "StopTimeout"
             ),
             "Service" => matches!(
@@ -293,7 +294,7 @@ fn validate_quadlet(text: &str) -> io::Result<()> {
             {
                 return Err(invalid("alias de red inválido"));
             }
-            "NoNewPrivileges" if value != "true" => {
+            "NoNewPrivileges" | "ReadOnly" if value != "true" => {
                 return Err(invalid("privilegios adicionales no admitidos"));
             }
             "DropCapability" if value != "all" => return Err(invalid("capacidades no admitidas")),

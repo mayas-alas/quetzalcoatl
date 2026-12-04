@@ -126,6 +126,8 @@ fn files(sid: &str) -> io::Result<Vec<String>> {
             super::kluster::validate_owner(sid)?;
         } else if name == "kestra-input.json" {
             super::kestra::validate_owner(sid)?;
+        } else if name == "preview-input.json" {
+            super::preview::validate_owner(sid)?;
         } else if ![
             "prepared",
             "identity.json",
