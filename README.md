@@ -53,15 +53,23 @@ Los enlaces automáticos «Source code» de GitHub son fuentes, no instaladores.
 
 ## Operación
 
+Desde 0.0.43, el instalador añade la carpeta de la CLI al `PATH` de Windows.
+Cierra Windows Terminal si estaba abierto, abre una PowerShell nueva desde
+Inicio y comprueba `gnx --version`. En versiones anteriores, usa la ruta
+`%ProgramFiles%\GnX Core\gnx.exe`.
+
+En una instalación nueva, el servicio Windows prepara el nodo y sus cargas
+offline, pero el nodo queda detenido hasta `gnx start`. La actualización o
+reinstalación de un nodo existente conserva su intención de arranque.
+
 En PowerShell como administrador:
 
 ```powershell
-$gnx = "$env:ProgramFiles\GnX Core\gnx.exe"
-& $gnx status
-& $gnx start
-& $gnx enroll
-& $gnx password
-& $gnx stop
+gnx status
+gnx start
+gnx enroll
+gnx password
+gnx stop
 ```
 
 | Comando | Resultado |
@@ -78,9 +86,8 @@ $gnx = "$env:ProgramFiles\GnX Core\gnx.exe"
 | `update --apply --force` | Selecciona primero la release pública y recrea después el nodo. No reinicia Windows ni purga otras WSL. |
 | `update --resume` | En las fuentes 0.0.33 continúa la preparación del nodo parcial propio tras una recreación interrumpida sin instalador pendiente. Exige `PREPARAR`; no repite el borrado ni restaura el nodo anterior. |
 
-Se usa la ruta explícita porque el instalador no modifica `PATH`. No introduzcas
-keys ni contraseñas en argumentos, la app informativa, logs o chat. Los formularios
-de autenticación nativos de PVE se usan únicamente con HTTPS confiable.
+No introduzcas keys ni contraseñas en argumentos, la app informativa, logs o chat.
+Los formularios de autenticación nativos de PVE se usan únicamente con HTTPS confiable.
 
 En Windows Terminal, pega mediante **Ctrl+Shift+V** o su acción **Pegar** cuando
 GnX solicite la entrada, no en la línea de comandos. Para `enroll`, pega solo la

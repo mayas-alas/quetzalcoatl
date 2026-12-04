@@ -1180,7 +1180,7 @@ fn worker() -> io::Result<()> {
         let message = if transaction.resume {
             "preparación del nodo propio completada; sin restaurar datos del nodo retirado; salud/login no aceptados"
         } else if transaction.force {
-            "nodo recreado vacío; configura de nuevo password y enroll; login y salud no aceptados"
+            "nodo recreado vacío; usa gnx start antes de configurar password y enroll; login y salud no aceptados"
         } else {
             "instalación y aplicación nativas terminadas; salud/login y rollback de migraciones no acreditados"
         };

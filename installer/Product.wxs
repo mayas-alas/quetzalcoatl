@@ -16,11 +16,16 @@
     </StandardDirectory>
     <Feature Id="Core" Title="GnX Core" Level="1">
       <ComponentRef Id="CoreBinary" />
+      <ComponentRef Id="CoreCliPath" />
       <ComponentRef Id="CoreLicense" />
       <ComponentGroupRef Id="OfflinePayload" />
     </Feature>
   </Package>
   <Fragment>
+    <Component Id="CoreCliPath" Directory="INSTALLFOLDER" Guid="259EDAD6-1E3B-4EBF-8FBD-E323910F906D" KeyPath="yes">
+      <CreateFolder />
+      <Environment Id="CoreCliPathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" Permanent="no" />
+    </Component>
     <Component Id="CoreLicense" Directory="INSTALLFOLDER" Guid="B266DE54-74B5-48C1-A7C2-C3994F308A37">
       <File Id="CoreLicenseFile" Source="$(sys.SOURCEFILEDIR)\..\LICENSE" Name="LICENSE" KeyPath="yes" />
     </Component>

@@ -634,7 +634,7 @@ fn prepare_inner(resume: Option<&super::identity::Ownership>) -> io::Result<()> 
     apply(&identity, &package, "install", files)?;
     super::access::publish(&identity)?;
     if !root.join("intent").exists() {
-        write_new(&root.join("intent"), b"running")?;
+        write_new(&root.join("intent"), b"stopped")?;
     }
     fs::write(root.join("applied-version"), env!("CARGO_PKG_VERSION"))?;
     write_new(&root.join("prepared"), b"1")?;

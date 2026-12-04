@@ -76,7 +76,9 @@ para futuros LXC.
   local ordenan gateway/DNS, no la autenticación mesh ni el arranque de compute.
 - Cada Quadlet declara su lifecycle y `PartOf=gnx-core.target`, que propaga stop.
 - `start` y `stop` delegan en systemd. La intención persistida distingue una parada
-  del usuario de una caída del servicio. La recuperación no deshace `stop`.
+  del usuario de una caída del servicio. Sin intención previa, la preparación
+  deja el target detenido hasta `gnx start`. La recuperación respeta la intención
+  existente al reiniciar, actualizar o reinstalar.
 - `status` no inicia una WSL detenida. Target activo no equivale a HTTPS, mesh
   o compute sanos. Un resultado ocupado o timeout no acredita éxito.
 - La preparación verifica el payload y aplica scripts/configuración al instalar
@@ -148,7 +150,7 @@ distintas: instalación finalizada no acredita servicios disponibles.
 | Capa | Responsabilidad | Límite |
 | --- | --- | --- |
 | EXE Burn | Entrada interactiva recomendada, presentación y ejecución del MSI incorporado. Burn gestiona su propio registro de mantenimiento y caché. | No prepara WSL, no aplica configuración Linux y no incorpora un segundo instalador del nodo ni prerrequisitos adicionales. |
-| MSI | Única transacción Windows: archivos, registro del servicio y coordinación de su retirada. También permite instalación administrativa directa. | No sustituye al servicio como preparador/supervisor del runtime. |
+| MSI | Única transacción Windows: archivos, entrada propia en el `PATH` de máquina, registro del servicio y coordinación de su retirada. También permite instalación administrativa directa. | No sustituye al servicio como preparador/supervisor del runtime. |
 | Servicio Rust | Verifica propiedad, prepara cuenta/WSL, aplica el payload y delega la operación en systemd. | No duplica Windows Installer ni el lifecycle de contenedores. |
 
 El EXE contiene el mismo MSI distribuido por separado: son alternativas offline,

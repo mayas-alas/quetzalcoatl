@@ -73,13 +73,10 @@ for role in gateway dns mesh compute; do
     id=$(jq -er --arg role "$role" '.[$role].id' "$payload/config/images.json")
     if ! podman image exists "$id"; then podman load -i "$payload/images/$role.oci.tar" >/dev/null; fi
     podman image exists "$id"
-    if [[ "$mode" == install && "$role" == dns ]]; then systemctl start gnx-core-gateway.service gnx-core-dns.service; fi
 done
 systemctl daemon-reload
 systemctl enable gnx-core-crl.timer
-if [[ "$mode" == install ]]; then
-    systemctl start gnx-core.target
-elif systemctl is-active --quiet gnx-core.target; then
+if [[ "$mode" == update ]] && systemctl is-active --quiet gnx-core.target; then
     systemctl start gnx-core-crl.timer
     systemctl --no-block try-restart gnx-core-mesh.service
     systemctl try-restart gnx-core-compute.service gnx-core-dns.service gnx-core-gateway.service
