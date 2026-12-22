@@ -1,16 +1,20 @@
 # Quetzalcóatl
 
-Documentación para rediseñar el nodo privado que prepara y opera servicios con Podman y systemd. El objetivo del primer corte es conservar los contratos útiles de GnX Core y decidir qué parte de Quetzal puede ejecutarse dentro de un LXC no privilegiado.
+Nodo privado para operar Quetzal desde Windows. El proyecto conserva la instalación Windows, el control local privilegiado, una WSL2 dedicada, HTTPS administrado y workloads con Quadlets. El MVP reduce eso a Debian 13, Proxmox en WSL y un solo stack Quetzal en LXC. No hay instalador beta aceptado: **KVM dentro del LXC sigue siendo bloqueante**.
 
-**Este `main` no instala ni ejecuta nada.** El código, instalador, workflows y notas de GnX Core 0.0.43 están en [`legacy`](https://github.com/mayas-alas/quetzalcoatl/tree/legacy). Quetzal Runtime y Quetzal Access siguen en su [repositorio propio](https://github.com/mayas-alas/quetzal). No hay una versión nueva de ninguno de los dos productos por este corte.
-
-| Documento | Qué responde |
+| Leer | Para qué |
 | --- | --- |
-| [Auditoría del core](auditoria.md) | Qué existe, qué evidencia lo respalda y qué no está demostrado. |
-| [Arquitectura objetivo](arquitectura.md) | Qué queda en el host, qué entra en LXC y dónde corre Quetzal Runtime. |
-| [Datos, secretos y transferencias](datos-y-seguridad.md) | Quién puede entregar qué, por qué canal y con qué persistencia. |
-| [Plan de implementación y aceptación](plan.md) | Qué hacer primero, qué no entra y cómo comprobar cada frontera. |
-| [Contribuir](CONTRIBUIR.md) | Ramas, revisión, estructura y tratamiento de `legacy`. |
-| [Índice HTML](index.html) | Vista estática del mapa de revisión. Abrir el archivo desde un checkout, o descargar `docs/` completo. GitHub no ejecuta el HTML en la vista de código. |
+| [Proyecto 360° en GitHub Pages](https://mayas-alas.github.io/quetzalcoatl/) | Recorrido visual, inventario filtrable, arquitectura por capas y gates de entrega. |
+| [MVP](MVP.md) | Contrato de construcción, controles, pruebas y publicación. |
+| [Registro de capacidades](CAPACIDADES.md) | Inventario amplio de 0.0.43, las dependencias Quetzal y su disposición. |
+| [Arquitectura](arquitectura.md) · [Datos y seguridad](datos-y-seguridad.md) | Fronteras y responsabilidades de cada capa. |
+| [Plan](plan.md) · [Contribuir](CONTRIBUIR.md) | Orden de trabajo, verificación, exportación local y ramas. |
+| [Auditoría anterior](auditoria.md) | Resultado de la revisión estática que precedió al diseño. No se distribuye en Pages. |
 
-Para revisar sin clonar, abre los Markdown desde [`docs/` en GitHub](https://github.com/mayas-alas/quetzalcoatl/tree/main/docs). No se publica en Pages en este corte. La [licencia del código histórico](https://github.com/mayas-alas/quetzalcoatl/blob/e4af9d76743e99d8588349f98803a14b89d3fa63/LICENSE) se conserva con el código.
+## Ver el sitio sin conexión
+
+```sh
+python docs/local/build.py --export sitio-quetzalcoatl
+```
+
+La ruta de salida debe ser nueva. Abre `sitio-quetzalcoatl/index.html`. No requiere servidor, CDN, acceso al código histórico ni conexión con `app.gnx`. El exportador valida y genera el mismo conjunto de HTML/CSS/JS que usa Pages.

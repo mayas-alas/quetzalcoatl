@@ -1,0 +1,38 @@
+<section class="hero" aria-labelledby="titulo">
+  <div>
+    <p class="eyebrow">01 / VISIÓN GENERAL</p>
+    <h1 id="titulo">Un nodo privado.<br><em>Un control claro.</em></h1>
+    <p class="lead">Quetzalcóatl prepara un entorno aislado desde Windows para operar Quetzal. El producto es el recorrido completo: instalar, verificar, conectar y conservar los datos.</p>
+    <div class="actions"><a class="primary" href="capacidades.html">Explorar capacidades →</a><a class="secondary" href="arquitectura.html">Ver capas del nodo</a></div>
+    <p class="micro">Propuesta beta · Windows 11 x64 · sin descargas de runtime publicadas</p>
+  </div>
+  <figure class="signal">
+    <figcaption><span>NODO / 01</span><span>TOPOLOGÍA OBJETIVO</span></figcaption>
+    <ol class="rail">
+      <li><span>01</span><div><strong>Windows</strong><small>Instalador y control administrativo</small></div></li>
+      <li><span>02</span><div><strong>WSL2 Debian 13</strong><small>Caddy, certificados y Quadlets</small></div></li>
+      <li><span>03</span><div><strong>Proxmox → LXC</strong><small>Imagen propia y guest no privilegiado</small></div></li>
+      <li><span>04</span><div><strong>Quetzal</strong><small>KVM · Runtime · Access</small></div></li>
+    </ol>
+    <p class="signal-foot"><span>DIAGRAMA CONCEPTUAL</span><span>NO ES TELEMETRÍA</span></p>
+  </figure>
+</section>
+<section class="chapter" aria-labelledby="valor">
+  <p class="eyebrow">02 / QUÉ QUEREMOS CONSERVAR</p>
+  <h2 id="valor">El valor está en las fronteras.</h2>
+  <div class="tiles">
+    <article><span class="eyebrow">OPERAR</span><h3>Una identidad dedicada</h3><p>Windows controla el nodo por un canal privilegiado; el navegador no administra la WSL ni el host.</p></article>
+    <article><span class="eyebrow">ENTREGAR</span><h3>Artefactos sin dependencias ocultas</h3><p>Preparar, verificar y cargar el paquete, las raíces y las imágenes antes de arrancar, sin tirar de registros.</p></article>
+    <article><span class="eyebrow">CONSERVAR</span><h3>Estado con propietario</h3><p>Una actualización no es una recreación. Identidad, CA, VMID y sesiones tienen su ciclo de vida.</p></article>
+  </div>
+</section>
+<section class="chapter" aria-labelledby="recorridos">
+  <p class="eyebrow">03 / ELIGE UN RECORRIDO</p>
+  <h2 id="recorridos">Del propósito a la prueba.</h2>
+  <div class="tiles">
+    <article><span class="eyebrow">OPERADOR</span><h3>Instalar y comprobar</h3><p>Prerrequisitos, instalación offline, dos escritorios y mantenimiento.</p><a href="validacion.html#entrega">Ver entrega y aceptación →</a></article>
+    <article><span class="eyebrow">INTEGRADOR</span><h3>Entender cada capa</h3><p>Qué datos cruzan la frontera, quién hace cada operación y qué se debe rechazar.</p><a href="arquitectura.html#capas">Recorrer la arquitectura →</a></article>
+    <article><span class="eyebrow">REVISOR</span><h3>Reducir sin perder capacidades</h3><p>Inventario del corte 0.0.43, dependencias de Quetzal y estado de cada decisión.</p><a href="capacidades.html#registro">Inspeccionar el registro →</a></article>
+  </div>
+</section>
+<aside class="callout"><p class="eyebrow">BLOQUEANTE DE LA BETA</p><h2>KVM debe funcionar dentro del LXC real.</h2><p>El perfil histórico no expone KVM al guest. Un escritorio remoto contra un Runtime externo puede servir como piloto, pero no cumple la topología propuesta.</p><a href="validacion.html#b0">Ver la prueba que decide la entrega →</a></aside>

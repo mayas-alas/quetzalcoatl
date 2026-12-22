@@ -23,10 +23,10 @@ git switch --no-track -c docs/criterios-lxc origin/main
 
 ## Contrato de documentación
 
-- `docs/README.md` es el índice de GitHub; `docs/index.html` es la entrada estática local. Enlaces relativos a documentos del proyecto y fuentes técnicas vinculadas a revisiones auditadas.
-- Markdown mantiene el contenido canónico. HTML muestra el mapa de revisión, no una segunda copia de la auditoría ni una interfaz administrativa. No requiere JavaScript, build ni dependencias remotas.
-- Antes de integrar, comprobar que el árbol contiene solo `.md` y `.html` bajo `docs/`, que los enlaces locales resuelven y que el HTML puede abrirse en escritorio y móvil. Distinguir observaciones y propuestas. No construir ni instalar el producto para un PR documental.
-- No añadir código, binarios, scripts o workflows hasta que se apruebe el siguiente corte. No publicar credenciales, información de instancias reales ni evidencias con datos privados.
+- Fuera de `docs/local/`, mantener los documentos en Markdown. `docs/README.md` es el índice de GitHub y `docs/CAPACIDADES.md` es la fuente del catálogo. Los HTML, CSS, JS progresivo y el exportador Python son estáticos y viven en `docs/local/`.
+- Pages describe el proyecto sin depender de referencias externas ni del runtime. Su catálogo se genera del Markdown; no mantener un segundo inventario. El HTML exportado se puede leer sin JavaScript.
+- `python docs/local/build.py --export RUTA_NUEVA` valida las tablas, IDs y enlaces y exporta solo las páginas y recursos públicos. Abrir el resultado en escritorio y móvil. GitHub Actions valida el PR y despliega desde `main`.
+- No añadir runtime, binarios ni workflows de instalación en un PR documental. No publicar credenciales, información de instancias reales ni evidencias con datos privados.
 
 ## Archivo y recuperación del código
 
