@@ -1,4 +1,0 @@
-[wsl2]
-networkingMode=nat
-localhostForwarding=false
-dnsTunneling=true

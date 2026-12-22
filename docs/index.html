@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quetzalcóatl · Documentación</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f5f7f4; color: #172b2a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main, footer { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    main { padding-block: clamp(2rem, 7vw, 5rem) 2rem; }
+    h1 { margin: .3rem 0 .7rem; font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.05; }
+    h2 { margin-block: 2.2rem .85rem; font-size: 1.45rem; }
+    p { line-height: 1.55; max-width: 70ch; }
+    .label { color: #006b60; text-transform: uppercase; font-weight: 750; letter-spacing: .1em; font-size: .8rem; }
+    .intro { font-size: 1.15rem; }
+    .boundary { padding: 1rem 1.15rem; background: #eaf0ec; border-inline-start: .25rem solid #006b60; }
+    ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; }
+    li { padding: 1rem; background: #fff; border: 1px solid #d3dfda; border-radius: .65rem; }
+    li p { margin-block: .4rem 0; color: #4e6663; }
+    a { color: #006b60; text-decoration-thickness: .08em; text-underline-offset: .18em; font-weight: 650; }
+    a:focus-visible { outline: .15rem solid #006b60; outline-offset: .2rem; }
+    footer { border-block-start: 1px solid #d3dfda; padding-block: .55rem 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="label">Mapa de revisión · Corte documental</p>
+      <h1>Quetzalcóatl</h1>
+      <p class="intro">Rediseño del nodo privado: configuración mínima en LXC y responsabilidades nativas de systemd, Podman y el anfitrión.</p>
+      <p class="boundary"><strong>Frontera principal.</strong> El LXC no privilegiado puede evaluar Quetzal Access. El Runtime de microVMs requiere un anfitrión Linux x86_64 con KVM propio; no se incorpora al guest genérico.</p>
+    </header>
+    <nav aria-labelledby="documentos">
+      <h2 id="documentos">Documentos de revisión</h2>
+      <ul>
+        <li><a href="auditoria.md">Auditoría del core</a><p>Instalación, identidad, WSL, Quadlets, stacks y evidencia por revisión.</p></li>
+        <li><a href="arquitectura.md">Arquitectura objetivo</a><p>Qué aporta Quetzalcóatl y dónde corre cada parte de Quetzal.</p></li>
+        <li><a href="datos-y-seguridad.md">Datos y seguridad</a><p>Transferencias, secretos, persistencia y publicación privada.</p></li>
+        <li><a href="plan.md">Plan de aceptación</a><p>Del inventario del lab a una prueba con límites observables.</p></li>
+        <li><a href="CONTRIBUIR.md">Contribuir</a><p>Ramas, revisión, archivo y reglas del árbol documental.</p></li>
+      </ul>
+    </nav>
+  </main>
+  <footer>
+    <p><a href="README.md">Índice Markdown</a> · <a href="https://github.com/mayas-alas/quetzalcoatl/tree/legacy">Código en legacy</a> · <a href="https://github.com/mayas-alas/quetzal">Proyecto Quetzal</a></p>
+  </footer>
+</body>
+</html>
